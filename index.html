@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Image Gallery — CodeAlpha</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0d0d0d;
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 40px 20px 20px;
+    }
+    header p.brand {
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: #6c63ff;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    header h1 {
+      font-size: 36px;
+      font-weight: 300;
+      color: #fff;
+    }
+    header h1 span { color: #6c63ff; font-weight: 700; }
+
+    .filters {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 24px 20px;
+    }
+    .filter-btn {
+      background: #1e1e2e;
+      color: #aaa;
+      border: 1px solid #333;
+      padding: 8px 20px;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.3s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      background: #6c63ff;
+      color: #fff;
+      border-color: #6c63ff;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      padding: 10px 24px 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .gallery-item {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      aspect-ratio: 4/3;
+      background: #1a1a2e;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .gallery-item:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 40px rgba(108,99,255,0.3);
+    }
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s;
+    }
+    .gallery-item:hover img { transform: scale(1.08); }
+
+    .gallery-item .overlay {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.75));
+      padding: 20px 16px 14px;
+      transform: translateY(100%);
+      transition: transform 0.3s;
+    }
+    .gallery-item:hover .overlay { transform: translateY(0); }
+    .overlay h3 { font-size: 15px; font-weight: 600; }
+    .overlay p  { font-size: 12px; color: #ccc; margin-top: 2px; }
+
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 90vw;
+      max-height: 75vh;
+      border-radius: 12px;
+      box-shadow: 0 0 60px rgba(108,99,255,0.4);
+      object-fit: contain;
+    }
+
+    .lightbox-info { text-align: center; margin-top: 16px; }
+    .lightbox-info h3 { font-size: 18px; }
+    .lightbox-info p  { font-size: 13px; color: #aaa; margin-top: 4px; }
+
+    .lightbox-controls {
+      display: flex;
+      gap: 16px;
+      margin-top: 20px;
+      align-items: center;
+    }
+    .lb-btn {
+      background: #1e1e2e;
+      border: 1px solid #333;
+      color: #fff;
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lb-btn:hover { background: #6c63ff; border-color: #6c63ff; }
+
+    .lb-counter { font-size: 13px; color: #888; min-width: 60px; text-align: center; }
+
+    .lb-close {
+      position: fixed;
+      top: 20px; right: 24px;
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 32px;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .lb-close:hover { opacity: 1; }
+
+    footer { text-align: center; padding: 20px; color: #333; font-size: 12px; }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 26px; }
+      .gallery { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 10px 12px 30px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <p class="brand">CodeAlpha Internship</p>
+  <h1>Photo <span>Gallery</span></h1>
+</header>
+
+<div class="filters">
+  <button class="filter-btn active" onclick="filterGallery('all', this)">All</button>
+  <button class="filter-btn" onclick="filterGallery('nature', this)">Nature</button>
+  <button class="filter-btn" onclick="filterGallery('city', this)">City</button>
+  <button class="filter-btn" onclick="filterGallery('ocean', this)">Ocean</button>
+  <button class="filter-btn" onclick="filterGallery('mountains', this)">Mountains</button>
+</div>
+
+<div class="gallery" id="gallery"></div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" onclick="closeLightbox()">✕</button>
+  <img id="lb-img" src="" alt="" />
+  <div class="lightbox-info">
+    <h3 id="lb-title"></h3>
+    <p id="lb-category"></p>
+  </div>
+  <div class="lightbox-controls">
+    <button class="lb-btn" onclick="changeImage(-1)">&#8592;</button>
+    <span class="lb-counter" id="lb-counter"></span>
+    <button class="lb-btn" onclick="changeImage(1)">&#8594;</button>
+  </div>
+</div>
+
+<footer>Built with HTML, CSS &amp; JavaScript &mdash; CodeAlpha Frontend Internship</footer>
+
+<script>
+  const images = [
+    { src: 'https://images.unsplash.com/photo-1501854140801-50d01698950b?w=800', title: 'Green Forest', category: 'nature' },
+    { src: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=800', title: 'City Lights', category: 'city' },
+    { src: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=800', title: 'Ocean Waves', category: 'ocean' },
+    { src: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800', title: 'Mountain Peak', category: 'mountains' },
+    { src: 'https://images.unsplash.com/photo-1518173946687-a4c8892bbd9f?w=800', title: 'Autumn Path', category: 'nature' },
+    { src: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800', title: 'Night City', category: 'city' },
+    { src: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800', title: 'Sandy Beach', category: 'ocean' },
+    { src: 'https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?w=800', title: 'Snowy Mountains', category: 'mountains' },
+    { src: 'https://images.unsplash.com/photo-1490730141103-6cac27aaab94?w=800', title: 'Sunrise Meadow', category: 'nature' },
+    { src: 'https://images.unsplash.com/photo-1444723121867-7a241cacace9?w=800', title: 'Urban Street', category: 'city' },
+    { src: 'https://images.unsplash.com/photo-1505459668311-8dfac7952bf0?w=800', title: 'Blue Ocean', category: 'ocean' },
+    { src: 'https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=800', title: 'Rocky Hills', category: 'mountains' },
+  ];
+
+  let currentIndex = 0;
+  let filteredImages = [];
+
+  function buildGallery(filter) {
+    filteredImages = filter === 'all' ? images : images.filter(i => i.category === filter);
+    const gallery = document.getElementById('gallery');
+    gallery.innerHTML = '';
+    filteredImages.forEach((img, idx) => {
+      const item = document.createElement('div');
+      item.className = 'gallery-item';
+      item.innerHTML = `
+        <img src="${img.src}" alt="${img.title}" loading="lazy"/>
+        <div class="overlay">
+          <h3>${img.title}</h3>
+          <p>${img.category.charAt(0).toUpperCase() + img.category.slice(1)}</p>
+        </div>`;
+      item.onclick = () => openLightbox(idx);
+      gallery.appendChild(item);
+    });
+  }
+
+  function filterGallery(filter, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    buildGallery(filter);
+  }
+
+  function openLightbox(idx) {
+    currentIndex = idx;
+    updateLightbox();
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function updateLightbox() {
+    const img = filteredImages[currentIndex];
+    document.getElementById('lb-img').src = img.src;
+    document.getElementById('lb-title').textContent = img.title;
+    document.getElementById('lb-category').textContent = img.category.charAt(0).toUpperCase() + img.category.slice(1);
+    document.getElementById('lb-counter').textContent = `${currentIndex + 1} / ${filteredImages.length}`;
+  }
+
+  function changeImage(dir) {
+    currentIndex = (currentIndex + dir + filteredImages.length) % filteredImages.length;
+    updateLightbox();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (!document.getElementById('lightbox').classList.contains('open')) return;
+    if (e.key === 'ArrowLeft')  changeImage(-1);
+    if (e.key === 'ArrowRight') changeImage(1);
+    if (e.key === 'Escape')     closeLightbox();
+  });
+
+  document.getElementById('lightbox').addEventListener('click', function(e) {
+    if (e.target === this) closeLightbox();
+  });
+
+  buildGallery('all');
+</script>
+</body>
+</html>
